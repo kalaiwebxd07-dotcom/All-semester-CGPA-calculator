@@ -283,39 +283,70 @@ async function loadSubjects(sem) {
 }
 
 // Toggle Previous Stats
-function togglePrevStats() {
+async function togglePrevStats() {
     const isChecked = document.getElementById('prev-stats-toggle').checked;
     document.getElementById('prev-stats-inputs').style.display = isChecked ? 'block' : 'none';
 
     if (isChecked) {
-        // Pre-fill from history - show only the LATEST calculation
         const history = JSON.parse(localStorage.getItem('gpa_history') || '[]');
         const currentNum = Number(currentSem);
-
-        const otherSemesters = history.filter(item => Number(item.sem) !== currentNum);
 
         const creditsInput = document.getElementById('prev-credits');
         const cgpaInput = document.getElementById('prev-cgpa');
         const info = document.getElementById('prev-stats-info');
 
-        if (otherSemesters.length > 0) {
-            otherSemesters.sort((a, b) => b.timestamp - a.timestamp);
-            const latestCalc = otherSemesters[0];
-            const semSubjects = getSubjects(latestCalc.sem);
-            const semCredits = semSubjects.reduce((sum, subj) => sum + subj.credit, 0);
+        // Get the best (latest) entry for each semester that is NOT the current one
+        const semesterMap = {};
+        history.forEach(item => {
+            const semNum = Number(item.sem);
+            if (semNum === currentNum) return;
+            if (!semesterMap[semNum] || item.timestamp > semesterMap[semNum].timestamp) {
+                semesterMap[semNum] = item;
+            }
+        });
 
-            creditsInput.value = semCredits;
-            cgpaInput.value = parseFloat(latestCalc.result).toFixed(2);
+        const uniqueSemesters = Object.values(semesterMap);
+
+        if (uniqueSemesters.length > 0) {
+            let totalCredits = 0;
+            let totalWeightedPoints = 0;
+            const semNums = [];
+
+            for (const entry of uniqueSemesters) {
+                // Try to get the saved credits from history first, otherwise fetch from subjects
+                let semCredits = parseFloat(entry.credits) || 0;
+                if (!semCredits) {
+                    try {
+                        const semSubjects = await getSubjects(entry.sem);
+                        semCredits = semSubjects.reduce((sum, subj) => sum + subj.credit, 0);
+                    } catch (e) {
+                        semCredits = 0;
+                    }
+                }
+
+                const sgpa = parseFloat(entry.result) || 0;
+                totalCredits += semCredits;
+                totalWeightedPoints += sgpa * semCredits;
+                semNums.push(entry.sem);
+            }
+
+            const cumulativeCGPA = totalCredits > 0
+                ? (totalWeightedPoints / totalCredits).toFixed(2)
+                : "0.00";
+
+            creditsInput.value = totalCredits;
+            cgpaInput.value = cumulativeCGPA;
 
             if (info) {
-                info.textContent = `Latest calculation from Semester ${latestCalc.sem}`;
+                const semList = semNums.sort((a, b) => a - b).map(s => `Sem ${s}`).join(', ');
+                info.textContent = `Accumulated from: ${semList}`;
                 info.style.color = "var(--accent-green)";
             }
         } else {
             creditsInput.value = "";
             cgpaInput.value = "";
             if (info) {
-                info.textContent = "No previous semester data found.";
+                info.textContent = "No previous semester data found. Calculate another semester first.";
                 info.style.color = "var(--text-muted)";
             }
         }
