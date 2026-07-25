@@ -9,6 +9,7 @@ EduGradeX is a comprehensive, web-based GPA and CGPA calculation system designed
 ### For Students
 - **No Login Required:** Students simply enter their **Roll Number** when calculating. The system auto-creates a new Firestore record if one doesn't exist, or updates their existing record.
 - **Accurate SGPA / CGPA Calculations:** Effortlessly compute Semester Grade Point Average (SGPA) and Cumulative Grade Point Average (CGPA) dynamically across all semesters.
+- **Cumulative Previous Stats:** When calculating a new semester, toggle **"Previous Stats"** to automatically pull in all previously calculated semesters — total accumulated credits and weighted CGPA — so your final result reflects a true cumulative GPA.
 - **Live CGPA Display on Home Page:** The home page always shows the **latest calculated student's CGPA** — updated every time a new calculation is performed, even when multiple students use the same device.
 - **AI SGPA & CGPA Predictor:** Select target graduation outcomes and behavioral profiles (Auto-Trend Analytics, Steady Consistency, Ambitious Acceleration) to receive intelligent grade trajectory plans and actionable study insights.
 - **Target CGPA Calculator:** Determine the exact GPA needed in remaining semesters to achieve a desired target score based on completed and remaining credits.
@@ -155,13 +156,23 @@ Then open `http://localhost:8000` in your browser.
 ### Student Calculation Workflow
 1. Open the home page (`index.html`) and select the desired semester.
 2. On the calculator page, select your letter grades (`O`, `A+`, `A`, `B+`, `B`, `C`, `U`) for each subject.
-3. Click **Calculate SGPA**.
-4. Enter your **Roll Number**, Year, and Section in the popup modal.
-5. Your result is calculated, displayed on screen, and synced to Firebase automatically (if saves are enabled for that semester).
-6. Return to the home page — the **Final Score (CGPA)** display is updated to reflect your latest result.
-7. *(Optional)* Download a PDF transcript, view history, or use the AI Predictor / Target Calculator.
+3. *(Optional)* Toggle **"Previous Stats"** — the panel auto-fills with the **cumulative total credits and weighted CGPA** from all your previously calculated semesters, so the final result is your true CGPA rather than just the current semester's SGPA.
+4. Click **Calculate Result**.
+5. Enter your **Roll Number**, Year, and Section in the popup modal.
+6. Your result is calculated, displayed on screen, and synced to Firebase automatically (if saves are enabled for that semester).
+7. Return to the home page — the **Final Score (CGPA)** display is updated to reflect your latest result.
+8. *(Optional)* Download a PDF transcript, view history, or use the AI Predictor / Target Calculator.
 
 > **Multi-student support on the same device:** Each calculation saves the latest student's Roll Number. The home page always shows the CGPA of the **most recently calculated student**, making it easy to use the app for different students on the same phone or computer.
+
+### How Previous Stats Work
+When you open the calculator for a new semester and enable the **Previous Stats** toggle:
+- The system reads your local calculation history and finds all semesters **other than** the current one.
+- It picks the **latest calculation** for each unique semester.
+- It computes a **weighted cumulative CGPA** across all those semesters:  
+  `Cumulative CGPA = (Σ SGPA × Credits) / Σ Credits`
+- Both **Total Credits** and the **weighted Previous SGPA/CGPA** are auto-filled — read-only for accuracy.
+- The info bar shows which semesters were included (e.g., `Accumulated from: Sem 1, Sem 2`).
 
 ### Admin Workflow
 1. Navigate to `admin.html` and authenticate.
