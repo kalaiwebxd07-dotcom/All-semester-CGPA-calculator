@@ -13,6 +13,7 @@ EduGradeX is a comprehensive, web-based GPA and CGPA calculation system designed
 - **Live CGPA Display on Home Page:** The home page always shows the **latest calculated student's CGPA** — updated every time a new calculation is performed, even when multiple students use the same device.
 - **AI SGPA & CGPA Predictor:** Select target graduation outcomes and behavioral profiles (Auto-Trend Analytics, Steady Consistency, Ambitious Acceleration) to receive intelligent grade trajectory plans and actionable study insights.
 - **Target CGPA Calculator:** Determine the exact GPA needed in remaining semesters to achieve a desired target score based on completed and remaining credits.
+- **Grade Simulator (What-If Tool):** Interactively simulate different grade scenarios for any semester in real-time — without committing to a calculation. Features a live animated SGPA gauge, per-subject credit impact indicators, a highest-leverage subject highlight, and a minimum-grade-needed calculator for any target SGPA you set.
 - **Subject-wise Student Detail View:** View subject-wise breakdowns of grades, subject codes, and credit values in a clean table format.
 - **Auto-Sync & History Tracking:** Store calculation history in both local storage and Firebase Firestore using Roll Number as the unique identifier.
 - **Professional PDF Reports:** Export beautifully formatted academic transcripts with a single click.
@@ -48,6 +49,7 @@ All-semester-CGPA-calculator/
 ├── index.html            — Home page: semester grid, live CGPA display, navigation
 ├── calculator.html       — Grade input & SGPA/CGPA calculation interface
 ├── ai-predictor.html     — AI-powered grade trajectory projections
+├── grade-simulator.html  — Interactive what-if grade simulator with live SGPA gauge
 ├── target.html           — Target CGPA goal calculator
 ├── student-detail.html   — Subject-wise grade breakdown for a student
 ├── history.html          — Calculation history with import/export
@@ -161,7 +163,7 @@ Then open `http://localhost:8000` in your browser.
 5. Enter your **Roll Number**, Year, and Section in the popup modal.
 6. Your result is calculated, displayed on screen, and synced to Firebase automatically (if saves are enabled for that semester).
 7. Return to the home page — the **Final Score (CGPA)** display is updated to reflect your latest result.
-8. *(Optional)* Download a PDF transcript, view history, or use the AI Predictor / Target Calculator.
+8. *(Optional)* Download a PDF transcript, view history, or use the AI Predictor / Target Calculator / Grade Simulator.
 
 > **Multi-student support on the same device:** Each calculation saves the latest student's Roll Number. The home page always shows the CGPA of the **most recently calculated student**, making it easy to use the app for different students on the same phone or computer.
 
@@ -179,6 +181,17 @@ When you open the calculator for a new semester and enable the **Previous Stats*
 2. Use the **Manage Subjects** tab to configure the subject catalog per semester.
 3. Use the **Manage Students** tab to add students individually or bulk-upload a CSV roster.
 4. View and export student results from the **Student Results** tab.
+
+### Grade Simulator Workflow
+1. From the home page, click **Grade Simulator**.
+2. Select a semester — subjects load instantly from the same registry used by the calculator.
+3. If you've previously calculated that semester, grades are **pre-filled** from your local history.
+4. Change any grade dropdown and watch the **SGPA gauge animate in real-time** — no submit needed.
+5. The subject with the **highest credit weight** is highlighted with an ⚡ *Highest Impact* badge.
+6. *(Optional)* Enter a **Target SGPA** — each subject row will display the **minimum grade required** to hit that target, color-coded:
+   - 🟢 Green — your current grade already meets the requirement.
+   - 🟡 Yellow — you need to improve to reach the target.
+   - 🔴 Red — mathematically impossible for this subject alone.
 
 ---
 
