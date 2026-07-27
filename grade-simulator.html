@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grade Simulator | EduGradeX</title>
+    <link rel="icon" type="image/jpeg" href="favicon.jpg">
+    <link rel="apple-touch-icon" href="apple-touch-icon.jpg">
+    <meta name="theme-color" content="#2f80ed">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Gauge */
+        .gauge-wrap { display: flex; flex-direction: column; align-items: center; margin: 10px 0 20px; }
+        .gauge-svg { width: 180px; height: 100px; overflow: visible; }
+        .gauge-track { fill: none; stroke: rgba(255,255,255,0.07); stroke-width: 16; stroke-linecap: round; }
+        .gauge-fill  { fill: none; stroke-width: 16; stroke-linecap: round; transition: stroke-dashoffset 0.5s ease, stroke 0.5s ease; }
+        .gauge-value { font-size: 2.2rem; font-weight: 700; fill: var(--text-main); dominant-baseline: middle; text-anchor: middle; }
+        .gauge-label { font-size: 0.7rem; fill: var(--text-muted); text-anchor: middle; }
+
+        /* Subject rows */
+        .subj-row {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 14px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            margin-bottom: 8px;
+            transition: border-color 0.2s;
+        }
+        .subj-row.top-lever { border-color: rgba(187,134,252,0.45); }
+        .subj-row .subj-name { font-size: 0.82rem; font-weight: 500; line-height: 1.3; }
+        .subj-row .subj-meta { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
+        .grade-sel {
+            width: 74px !important;
+            padding: 6px 8px !important;
+            font-size: 0.82rem !important;
+            text-align: center;
+            cursor: pointer;
+        }
+        .points-pill {
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 3px 9px;
+            border-radius: 20px;
+            background: rgba(47,128,237,0.12);
+            color: var(--primary-color);
+            min-width: 48px;
+            text-align: center;
+            transition: background 0.3s, color 0.3s;
+        }
+        .points-pill.high { background: rgba(0,200,83,0.15); color: var(--accent-green); }
+        .points-pill.warn { background: rgba(255,171,0,0.15); color: #ffab00; }
+        .points-pill.fail { background: rgba(255,82,82,0.15); color: #ff5252; }
+
+        /* Lever badge */
+        .lever-badge {
+            font-size: 0.6rem; font-weight: 700; padding: 1px 5px;
+            border-radius: 4px; background: rgba(187,134,252,0.18);
+            color: var(--accent-purple); vertical-align: middle; margin-left: 4px;
+        }
+
+        /* Stats bar */
+        .stats-bar {
+            display: grid; grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px; margin-bottom: 18px;
+        }
+        .stat-box {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px; padding: 12px 8px; text-align: center;
+        }
+        .stat-box .val { font-size: 1.3rem; font-weight: 700; margin-top: 2px; }
+        .stat-box .lbl { font-size: 0.65rem; color: var(--text-muted); }
+
+        /* Target strip */
+        .target-strip {
+            display: flex; align-items: center; gap: 10px;
+            background: rgba(47,128,237,0.06);
+            border: 1px solid rgba(47,128,237,0.25);
+            border-radius: 10px; padding: 12px 14px; margin-bottom: 16px;
+        }
+        .target-strip label { font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; }
+        .target-strip input { width: 80px !important; padding: 7px 10px !important; font-size: 0.9rem !important; }
+        .target-strip .hint { font-size: 0.75rem; color: var(--text-muted); flex: 1; }
+
+        /* Min grade badge on rows */
+        .min-grade-badge {
+            font-size: 0.65rem; padding: 2px 6px; border-radius: 4px;
+            border: 1px solid rgba(255,171,0,0.4);
+            color: #ffab00; background: rgba(255,171,0,0.08);
+            display: none; margin-top: 3px;
+        }
+        .min-grade-badge.show { display: inline-block; }
+        .min-grade-badge.ok { border-color: rgba(0,200,83,0.4); color: var(--accent-green); background: rgba(0,200,83,0.08); }
+        .min-grade-badge.impossible { border-color: rgba(255,82,82,0.4); color: #ff5252; background: rgba(255,82,82,0.08); }
+
+        /* Sem selector */
+        .sem-select-wrap { margin-bottom: 18px; }
+        .sem-select-wrap label { font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 6px; }
+
+        .empty-msg { text-align: center; color: var(--text-muted); padding: 30px 0; font-size: 0.9rem; }
+
+        /* Animate in */
+        @keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+        .subj-row { animation: fadeUp 0.2s ease both; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- Header -->
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; margin-top:10px;">
+        <button class="btn btn-secondary" onclick="window.location.href='index.html'"
+            style="padding:8px 15px; width:auto;">← Back</button>
+        <h1 style="font-size:1.15rem; margin:0;
+            background: linear-gradient(90deg,#2f80ed,#bb86fc);
+            -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;">
+            🎛️ Grade Simulator
+        </h1>
+        <div style="width:70px;"></div>
+    </div>
+
+    <p style="color:var(--text-muted); font-size:0.82rem; margin-bottom:18px; text-align:center;">
+        Change grades to see <em>instantly</em> how your SGPA shifts — no commitment, just simulation.
+    </p>
+
+    <!-- Semester selector -->
+    <div class="card" style="padding:16px; margin-bottom:16px;">
+        <div class="sem-select-wrap">
+            <label>Select Semester</label>
+            <select id="sem-select" onchange="loadSemester()">
+                <option value="" disabled selected>Choose a semester…</option>
+                <option value="1">Semester 1</option>
+                <option value="2">Semester 2</option>
+                <option value="3">Semester 3</option>
+                <option value="4">Semester 4</option>
+                <option value="5">Semester 5</option>
+                <option value="6">Semester 6</option>
+                <option value="7">Semester 7</option>
+                <option value="8">Semester 8</option>
+            </select>
+        </div>
+
+        <!-- Gauge -->
+        <div class="gauge-wrap" id="gauge-wrap" style="display:none;">
+            <svg class="gauge-svg" viewBox="-10 0 200 105">
+                <!-- half-circle arc: r=80, center 90,90 -->
+                <path class="gauge-track"
+                    d="M 10,90 A 80,80 0 0,1 170,90"/>
+                <path class="gauge-fill" id="gauge-fill"
+                    d="M 10,90 A 80,80 0 0,1 170,90"
+                    stroke="#2f80ed"
+                    stroke-dasharray="251.2"
+                    stroke-dashoffset="251.2"/>
+                <text class="gauge-value" id="gauge-value" x="90" y="82">0.00</text>
+                <text class="gauge-label" x="90" y="100">SGPA / 10.00</text>
+            </svg>
+        </div>
+
+        <!-- Stats bar -->
+        <div class="stats-bar" id="stats-bar" style="display:none;">
+            <div class="stat-box">
+                <div class="lbl">Credits</div>
+                <div class="val" id="stat-credits" style="color:var(--primary-color);">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="lbl">Grade Points</div>
+                <div class="val" id="stat-gp" style="color:var(--accent-purple);">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="lbl">Equivalent %</div>
+                <div class="val" id="stat-pct" style="color:var(--accent-green);">0%</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Target SGPA strip -->
+    <div class="target-strip" id="target-strip" style="display:none;">
+        <label>🎯 Target SGPA</label>
+        <input type="number" id="target-input" min="0" max="10" step="0.01"
+            placeholder="e.g. 8.50" oninput="recalc()">
+        <span class="hint">Set a target to see minimum required grades per subject.</span>
+    </div>
+
+    <!-- Subject list -->
+    <div id="subject-list">
+        <div class="empty-msg">↑ Select a semester to begin simulating.</div>
+    </div>
+
+</div>
+
+<script type="module">
+    // ── Import same subject data as main app ──────────────────────────────────
+    import { getSubjectsFromFirebase } from './firebase-config.js';
+
+    const subjectData = {
+        1:[
+            {name:"ENGINEERING PHYSICS",credit:3,code:"23BSS01"},
+            {name:"PHYSICS LABORATORY",credit:2,code:"23BSS02"},
+            {name:"ALGEBRA AND CALCULUS",credit:4,code:"23BSS21"},
+            {name:"PROGRAMMING FOR PROBLEM SOLVING USING C",credit:3,code:"23GES01"},
+            {name:"PROGRAMMING IN C LABORATORY",credit:1,code:"23GES02"},
+            {name:"ELECTRICAL AND ELECTRONICS SCIENCES",credit:3,code:"23GES06"},
+            {name:"TECHNICAL AND COMMUNICATIVE ENGLISH I",credit:3,code:"23HSS01"},
+            {name:"HERITAGE OF TAMILS",credit:1,code:"23HSS08"}
+        ],
+        2:[
+            {name:"ENGINEERING CHEMISTRY",credit:3,code:"23BSS11"},
+            {name:"CHEMISTRY LABORATORY",credit:2,code:"23BSS12"},
+            {name:"ADVANCED CALCULUS AND COMPLEX ANALYSIS",credit:4,code:"23BSS22"},
+            {name:"PYTHON PROGRAMMING",credit:3,code:"23GES03"},
+            {name:"COMPUTER PERIPHERALS AND PROGRAMMING ESSENTIALS",credit:3,code:"23GES04"},
+            {name:"PYTHON PROGRAMMING LABORATORY",credit:1,code:"23GES05"},
+            {name:"TECHNICAL AND COMMUNICATIVE ENGLISH II",credit:3,code:"23HSS02"},
+            {name:"TAMILS AND TECHNOLOGY",credit:1,code:"23HSS09"}
+        ],
+        3:[
+            {name:"DISCRETE MATHEMATICS",credit:4,code:"23BSS25",type:"Basic Sciences"},
+            {name:"DATA STRUCTURES AND ALGORITHMS",credit:3,code:"23CSF01",type:"Professional Core"},
+            {name:"OBJECT ORIENTED PROGRAMMING WITH JAVA",credit:3,code:"23CSF02",type:"Professional Core"},
+            {name:"DATA STRUCTURES USING JAVA LABORATORY",credit:1,code:"23CSF03",type:"Professional Core"},
+            {name:"DATABASE MANAGEMENT SYSTEMS",credit:3,code:"23CSF04",type:"Professional Core"},
+            {name:"DATABASE MANAGEMENT SYSTEMS LABORATORY",credit:1,code:"23CSF05",type:"Professional Core"},
+            {name:"SOFTWARE ENGINEERING",credit:3,code:"23CSF06",type:"Professional Core"},
+            {name:"OPERATING SYSTEMS",credit:3,code:"23CSF12",type:"Professional Core"},
+            {name:"OPERATING SYSTEMS LABORATORY",credit:1,code:"23CSF13",type:"Professional Core"}
+        ],
+        4:[
+            {name:"CAREER DEVELOPMENT SKILL - I",credit:1,code:"23BSS30",type:"Basic Sciences"},
+            {name:"PROBABILITY AND STATISTICS",credit:4,code:"23BSS32",type:"Basic Sciences"},
+            {name:"FOUNDATIONS OF DATA SCIENCE",credit:3,code:"23CSE67",type:"Professional Elective"},
+            {name:"DATA SCIENCE LABORATORY",credit:1,code:"23CSE68",type:"Professional Elective"},
+            {name:"COMPUTER NETWORKS",credit:3,code:"23CSF07",type:"Professional Core"},
+            {name:"DESIGN AND ANALYSIS OF ALGORITHMS",credit:3,code:"23CSF10",type:"Professional Core"},
+            {name:"COMPUTER ORGANIZATION AND ARCHITECTURE",credit:3,code:"23CSF11",type:"Professional Core"},
+            {name:"COMPUTER NETWORKS LABORATORY",credit:1,code:"23CSF24",type:"Professional Core"},
+            {name:"WEB DEVELOPMENT",credit:3,code:"23CSF40",type:"Professional Core"},
+            {name:"WEB DEVELOPMENT LABORATORY",credit:1,code:"23CSF41",type:"Professional Core"}
+        ],
+        5:[
+            {name:"CAREER DEVELOPMENT SKILL - II",credit:1,code:"23BSS31",type:"Basic Sciences"},
+            {name:"INTERNET OF THINGS",credit:3,code:"23CSE01",type:"Professional Core"},
+            {name:"INTERNET OF THINGS LABORATORY",credit:1,code:"23CSE02",type:"Professional Core"},
+            {name:"SALESFORCE CRM AND PLATFORM",credit:3,code:"23CSE06",type:"Professional Core"},
+            {name:"SALESFORCE CRM AND PLATFORM LABORATORY",credit:1,code:"23CSE07",type:"Professional Core"},
+            {name:"COMPUTER NETWORKS",credit:3,code:"23CSF07",type:"Professional Core"},
+            {name:"DATA WAREHOUSING AND DATA MINING",credit:3,code:"23CSF18",type:"Professional Core"},
+            {name:"COMPUTER NETWORKS LABORATORY",credit:1,code:"23CSF24",type:"Professional Core"},
+            {name:"FOUNDATIONS OF QUANTUM COMPUTING",credit:3,code:"23CSF39",type:"Professional Core"}
+        ],
+        6:[
+            {name:"RENEWABLE ENERGY SOURCES",credit:3,code:"23GES29",type:"Professional Core"},
+            {name:"COMPILER DESIGN",credit:3,code:"23CSF19",type:"Professional Core"},
+            {name:"COMPILER DESIGN LABORATORY",credit:1,code:"23CSF20",type:"Professional Core"},
+            {name:"VIRTUAL REALITY AND AUGMENTED REALITY",credit:3,code:"23CSF19b",type:"Professional Core"},
+            {name:"VR/AR LABORATORY",credit:1,code:"23CSF20b",type:"Professional Core"},
+            {name:"OBJECT ORIENTED ANALYSIS AND DESIGN",credit:3,code:"23CSF21",type:"Professional Core"},
+            {name:"CLOUD COMPUTING",credit:3,code:"23CSF22",type:"Professional Core"},
+            {name:"PROFESSIONAL ELECTIVE - II",credit:3,code:"PE2",type:"Professional Elective"},
+            {name:"MINI PROJECT (Case Tools)",credit:1,code:"23CSP03",type:"EEC"}
+        ],
+        7:[{name:"Cloud Computing",credit:3,code:"23CSE09"}],
+        8:[{name:"Project Work Phase - II",credit:12,code:"23CSP05",type:"EEC"}]
+    };
+
+    const gradeMap = { "O":10, "A+":9, "A":8, "B+":7, "B":6, "C":5, "U":0 };
+    const gradeList = ["O","A+","A","B+","B","C","U"];
+
+    let currentSubjects = [];
+
+    window.loadSemester = async function() {
+        const sem = parseInt(document.getElementById('sem-select').value);
+        if (!sem) return;
+
+        // Show UI chrome
+        document.getElementById('gauge-wrap').style.display = 'flex';
+        document.getElementById('stats-bar').style.display = 'grid';
+        document.getElementById('target-strip').style.display = 'flex';
+
+        let subjects = subjectData[sem] ? [...subjectData[sem]] : [];
+
+        // Merge any custom subjects from localStorage
+        try {
+            const custom = JSON.parse(localStorage.getItem('custom_subjects') || '[]');
+            const customForSem = custom.filter(s => String(s.sem) === String(sem));
+            subjects = [...subjects, ...customForSem];
+        } catch(e) {}
+
+        currentSubjects = subjects;
+
+        // Try to prefill from history
+        const history = JSON.parse(localStorage.getItem('gpa_history') || '[]');
+        const histEntry = history.find(h => parseInt(h.sem) === sem);
+        const histGrades = {};
+        if (histEntry && histEntry.subjects) {
+            histEntry.subjects.forEach(s => { histGrades[s.code] = s.grade; });
+        }
+
+        const list = document.getElementById('subject-list');
+        if (subjects.length === 0) {
+            list.innerHTML = '<div class="empty-msg">No subjects found for this semester.</div>';
+            return;
+        }
+
+        list.innerHTML = '';
+        subjects.forEach((subj, idx) => {
+            const row = document.createElement('div');
+            row.className = 'subj-row';
+            row.style.animationDelay = `${idx * 0.04}s`;
+            row.dataset.code = subj.code;
+
+            const preGrade = histGrades[subj.code] || '';
+
+            row.innerHTML = `
+                <div>
+                    <div class="subj-name">${subj.name}</div>
+                    <div class="subj-meta">${subj.credit} cr &bull; ${subj.code}</div>
+                    <span class="min-grade-badge" id="min-badge-${idx}"></span>
+                </div>
+                <select class="grade-sel" id="grade-${idx}"
+                    data-credit="${subj.credit}" data-idx="${idx}"
+                    onchange="window.recalc()">
+                    <option value="">—</option>
+                    ${gradeList.map(g =>
+                        `<option value="${gradeMap[g]}" ${preGrade.trim()===g?'selected':''}>${g}</option>`
+                    ).join('')}
+                </select>
+                <span class="points-pill" id="pill-${idx}">—</span>
+            `;
+            list.appendChild(row);
+        });
+
+        window.recalc();
+    };
+
+    window.recalc = function() {
+        const rows = document.querySelectorAll('.subj-row');
+        if (rows.length === 0) return;
+
+        let totalCredits = 0;
+        let totalPoints  = 0;
+        let maxLever = -1;
+        let maxLeverIdx = -1;
+
+        const vals = [];
+
+        rows.forEach((row, idx) => {
+            const sel   = document.getElementById(`grade-${idx}`);
+            const pill  = document.getElementById(`pill-${idx}`);
+            const credit = parseFloat(sel.dataset.credit);
+            const gp    = sel.value !== '' ? parseFloat(sel.value) : NaN;
+
+            if (!isNaN(gp)) {
+                const contrib = credit * gp;
+                totalCredits += credit;
+                totalPoints  += contrib;
+
+                // Leverage = credit (higher credit = more impact per grade step)
+                if (credit > maxLever) { maxLever = credit; maxLeverIdx = idx; }
+
+                // Pill colouring
+                pill.textContent = `${contrib.toFixed(0)} pts`;
+                if (gp >= 9) pill.className = 'points-pill high';
+                else if (gp >= 7) pill.className = 'points-pill';
+                else if (gp >= 5) pill.className = 'points-pill warn';
+                else pill.className = 'points-pill fail';
+            } else {
+                pill.textContent = '—';
+                pill.className = 'points-pill';
+            }
+
+            vals.push({ credit, gp });
+        });
+
+        const sgpa = totalCredits > 0 ? totalPoints / totalCredits : 0;
+
+        // Update gauge
+        updateGauge(sgpa);
+
+        // Stats
+        document.getElementById('stat-credits').textContent = totalCredits;
+        document.getElementById('stat-gp').textContent = totalPoints.toFixed(1);
+        document.getElementById('stat-pct').textContent = (sgpa * 9.5).toFixed(1) + '%';
+
+        // Highlight top-lever row
+        rows.forEach((r, i) => {
+            r.classList.toggle('top-lever', i === maxLeverIdx);
+            // Remove any old lever badge
+            const old = r.querySelector('.lever-badge');
+            if (old) old.remove();
+        });
+        if (maxLeverIdx >= 0) {
+            const nameEl = rows[maxLeverIdx].querySelector('.subj-name');
+            const badge = document.createElement('span');
+            badge.className = 'lever-badge';
+            badge.textContent = '⚡ Highest Impact';
+            nameEl.appendChild(badge);
+        }
+
+        // Minimum-grade calculation
+        const target = parseFloat(document.getElementById('target-input').value);
+        rows.forEach((row, idx) => {
+            const badge = document.getElementById(`min-badge-${idx}`);
+            if (!badge) return;
+
+            if (!target || isNaN(target) || target <= 0) {
+                badge.className = 'min-grade-badge';
+                return;
+            }
+
+            const credit = vals[idx].credit;
+            // Points needed from other subjects
+            const othersPoints  = totalPoints  - (isNaN(vals[idx].gp) ? 0 : vals[idx].credit * vals[idx].gp);
+            const othersCredits = totalCredits - (isNaN(vals[idx].gp) ? 0 : vals[idx].credit);
+
+            // target = (othersPoints + credit * x) / totalCredits
+            // x = (target * totalCredits - othersPoints) / credit
+            const tc = othersCredits + credit;
+            const neededGP = (target * tc - othersPoints) / credit;
+
+            badge.classList.add('show');
+
+            if (neededGP <= 0) {
+                badge.textContent = 'Min: any grade ✓';
+                badge.className = 'min-grade-badge show ok';
+            } else if (neededGP > 10) {
+                badge.textContent = 'Impossible with target';
+                badge.className = 'min-grade-badge show impossible';
+            } else {
+                // Find the grade name that satisfies neededGP
+                const minGrade = gradeList.find(g => gradeMap[g] >= neededGP) || 'O';
+                const alreadyMet = !isNaN(vals[idx].gp) && vals[idx].gp >= neededGP;
+                badge.textContent = alreadyMet ? `Min: ${minGrade} ✓` : `Need ≥ ${minGrade}`;
+                badge.className = `min-grade-badge show ${alreadyMet ? 'ok' : ''}`;
+            }
+        });
+    };
+
+    function updateGauge(sgpa) {
+        const fill  = document.getElementById('gauge-fill');
+        const label = document.getElementById('gauge-value');
+
+        // Arc length for half-circle r=80: π*r ≈ 251.2
+        const arcLen = 251.2;
+        const pct = Math.min(Math.max(sgpa / 10, 0), 1);
+        const offset = arcLen * (1 - pct);
+
+        fill.style.strokeDashoffset = offset;
+
+        // Color
+        let color;
+        if (sgpa < 5)      color = '#ff5252';
+        else if (sgpa < 7) color = '#ffab00';
+        else if (sgpa < 9) color = '#2f80ed';
+        else               color = '#00c853';
+        fill.style.stroke = color;
+
+        label.textContent = sgpa.toFixed(2);
+        label.style.fill = color;
+    }
+
+    // Auto-detect semester from history on load
+    window.addEventListener('load', () => {
+        const history = JSON.parse(localStorage.getItem('gpa_history') || '[]');
+        if (history.length > 0) {
+            const latest = history[0];
+            const sem = parseInt(latest.sem);
+            if (sem >= 1 && sem <= 8) {
+                document.getElementById('sem-select').value = sem;
+                window.loadSemester();
+            }
+        }
+    });
+</script>
+</body>
+</html>
